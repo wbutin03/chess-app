@@ -1,22 +1,36 @@
 .app { display: flex; height: 100vh; }
 
-.sidebar { width: 340px; border-right: 1px solid #8884; display: flex; flex-direction: column; }
-.sidebar form { padding: 12px; }
-.sidebar input { width: 100%; padding: 8px; box-sizing: border-box; font-size: 14px; }
+/* Column 1: filters */
+.filters { width: 270px; padding: 14px; border-right: 1px solid #8884; overflow-y: auto; box-sizing: border-box; }
+.filters h3 { margin: 16px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.7; }
+.filters h3:first-child { margin-top: 0; }
+.filters input[type="text"], .filters input:not([type]), .filters input[type="number"] { width: 100%; padding: 7px; box-sizing: border-box; }
+.filters label { display: flex; align-items: center; gap: 6px; padding: 3px 0; font-size: 14px; cursor: pointer; }
+.checklist { max-height: 220px; overflow-y: auto; margin-top: 6px; }
+.count { margin-left: auto; font-size: 12px; opacity: 0.5; }
+.years { display: flex; gap: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+.chip { border: 0; background: #4a8af4; color: white; border-radius: 12px; padding: 3px 9px; font-size: 12px; cursor: pointer; }
+.actions { display: flex; gap: 8px; margin-top: 18px; }
+.actions button { padding: 8px 12px; cursor: pointer; }
+.actions .apply { flex: 1; background: #4a8af4; color: white; border: 0; border-radius: 6px; }
 
+/* Column 2: game list */
+.sidebar { width: 320px; border-right: 1px solid #8884; display: flex; flex-direction: column; }
+.count-bar { padding: 12px; font-size: 13px; opacity: 0.7; border-bottom: 1px solid #8882; }
 .game-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
-.game { display: block; width: 100%; text-align: left; padding: 10px 12px; border: 0;
+.game, .more { display: block; width: 100%; text-align: left; padding: 10px 12px; border: 0;
         border-bottom: 1px solid #8882; background: none; color: inherit; cursor: pointer; }
-.game:hover, .game.active { background: #8883; }
+.game:hover, .game.active, .more:hover { background: #8883; }
 .game .meta { display: block; font-size: 12px; opacity: 0.65; margin-top: 2px; }
+.more { text-align: center; opacity: 0.8; }
 
+/* Column 3: viewer */
 .viewer { flex: 1; padding: 24px; overflow-y: auto; }
 .viewer > * { max-width: 480px; }
 .hint { opacity: 0.6; }
-
 .controls { display: flex; gap: 8px; align-items: center; justify-content: center; margin: 12px 0; }
 .controls button { padding: 6px 12px; cursor: pointer; }
-
 .moves { line-height: 2; }
 .num { opacity: 0.6; margin: 0 4px 0 8px; font-size: 13px; }
 .move { border: 0; background: none; color: inherit; cursor: pointer; padding: 2px 5px; border-radius: 4px; font-size: 14px; }

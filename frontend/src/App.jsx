@@ -1,24 +1,56 @@
 import { useEffect, useState } from "react";
 import { Chessboard } from "react-chessboard";
 import { API } from "./api";
+import Filters from "./Filters";
 import "./App.css";
 
+const EMPTY = { players: [], color: "any", results: [], eco: "", yearFrom: "", yearTo: "" };
+const PAGE = 50;
+
+// Turn the filter object into a query string like ?player=A&player=B&color=white
+function toParams(f, offset) {
+  const p = new URLSearchParams({ limit: PAGE, offset });
+  f.players.forEach((x) => p.append("player", x));
+  if (f.color !== "any") p.set("color", f.color);
+  f.results.forEach((x) => p.append("result", x));
+  f.eco.split(",").map((s) => s.trim()).filter(Boolean).forEach((x) => p.append("eco", x));
+  if (f.yearFrom) p.set("year_from", f.yearFrom);
+  if (f.yearTo) p.set("year_to", f.yearTo);
+  return p;
+}
+
 export default function App() {
-  const [query, setQuery] = useState("Fischer");   // what's typed in the search box
-  const [player, setPlayer] = useState("Fischer"); // what was actually searched
-  const [games, setGames] = useState([]);          // the game list
-  const [game, setGame] = useState(null);          // the game currently open
-  const [positions, setPositions] = useState([]);  // every position in that game
-  const [step, setStep] = useState(0);             // which position we're showing
+  const [allPlayers, setAllPlayers] = useState([]); // for the filter checklist
+  const [draft, setDraft] = useState(EMPTY);        // filters being edited
+  const [applied, setApplied] = useState(EMPTY);    // filters actually in use
+  const [games, setGames] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [game, setGame] = useState(null);           // game currently open
+  const [positions, setPositions] = useState([]);   // all positions of that game
+  const [step, setStep] = useState(0);              // which position is showing
 
-  // Load the game list whenever a search is submitted
+  // Load every player name once, for the filter list
   useEffect(() => {
-    fetch(`${API}/games?player=${encodeURIComponent(player)}&limit=100`)
-      .then((r) => r.json())
-      .then(setGames);
-  }, [player]);
+    fetch(`${API}/players`).then((r) => r.json()).then(setAllPlayers).catch(console.error);
+  }, []);
 
-  // Clicking a game loads ALL its positions once; stepping is then local
+  // Fetch the first page whenever the applied filters change
+  useEffect(() => {
+    fetch(`${API}/games?${toParams(applied, 0)}`)
+      .then((r) => r.json())
+      .then((d) => {
+        setGames(d.games);
+        setTotal(d.total);
+      })
+      .catch(console.error);
+  }, [applied]);
+
+  async function loadMore() {
+    const d = await fetch(`${API}/games?${toParams(applied, games.length)}`).then((r) => r.json());
+    setGames((g) => [...g, ...d.games]);
+  }
+
+  // Clicking a game loads all its positions once; stepping is then local
   async function openGame(g) {
     const data = await fetch(`${API}/games/${g.id}/positions`).then((r) => r.json());
     setGame(g);
@@ -30,7 +62,7 @@ export default function App() {
   const last = positions.length - 1;
   useEffect(() => {
     const onKey = (e) => {
-      if (e.target.tagName === "INPUT") return; // don't step while typing
+      if (e.target.tagName === "INPUT") return; // don't step while using a form field
       if (e.key === "ArrowRight") setStep((s) => Math.min(s + 1, last));
       if (e.key === "ArrowLeft") setStep((s) => Math.max(s - 1, 0));
     };
@@ -40,20 +72,19 @@ export default function App() {
 
   return (
     <div className="app">
-      {/* Left: search + game list */}
+      <Filters
+        draft={draft}
+        setDraft={setDraft}
+        players={allPlayers}
+        onApply={() => setApplied(draft)}
+        onReset={() => {
+          setDraft(EMPTY);
+          setApplied(EMPTY);
+        }}
+      />
+
       <aside className="sidebar">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            setPlayer(query);
-          }}
-        >
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search a player..."
-          />
-        </form>
+        <div className="count-bar">{total.toLocaleString()} games</div>
         <ul className="game-list">
           {games.map((g) => (
             <li key={g.id}>
@@ -63,15 +94,21 @@ export default function App() {
               >
                 <strong>{g.white}</strong> vs <strong>{g.black}</strong>
                 <span className="meta">
-                  {g.result} · {g.date?.slice(0, 4)} · {g.event}
+                  {g.result} · {g.date?.slice(0, 4)} · {g.event} · {g.eco}
                 </span>
               </button>
             </li>
           ))}
+          {games.length < total && (
+            <li>
+              <button className="more" onClick={loadMore}>
+                Load more ({games.length} of {total})
+              </button>
+            </li>
+          )}
         </ul>
       </aside>
 
-      {/* Right: board, controls, move list */}
       <main className="viewer">
         {!game ? (
           <p className="hint">Pick a game from the list.</p>
